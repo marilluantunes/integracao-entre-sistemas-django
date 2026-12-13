@@ -4,13 +4,13 @@ from rest_framework import status, viewsets, generics
 from rest_framework.response import Response
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.reverse import reverse
-from sistema_1.models import AlunoSistema1
-from sistema_2.models import AlunoSistema2
+from sistema_1.models import PessoaSUAP
+from sistema_2.models import AlunoMoodle
 from .models import Vinculacao, Nota, Disciplina
 from .serializers import ( VinculacaoSerializer,  NotaSerializer, DisciplinaSerializer, SolicitacaoAcessoSerializer,  CriarSenhaSerializer, LoginSerializer, BoletimSerializer)
 from .permissions import PermissaoBase, PermissaoProfessor
 
-# Create your views here.
+# create your views here.
 
 # primeira etapa , verificar se cpf existe no sistema 1
 
@@ -96,7 +96,7 @@ class CriarSenhaView(generics.GenericAPIView):
         
         try:
             # busca aluno no SUAP
-            aluno_suap = AlunoSistema1.objects.get(id=aluno_suap_id)
+            aluno_suap = PessoaSUAP.objects.get(id=aluno_suap_id)
 
             # atualiza email no SUAP 
             email_atualizado = False
@@ -113,12 +113,12 @@ class CriarSenhaView(generics.GenericAPIView):
                 first_name=aluno_suap.nome.split()[0],
             )
 
-            # Adiciona ao grupo Alunos
+            # adiciona ao grupo Alunos
             grupo_alunos, _ = Group.objects.get_or_create(name='Alunos')
             user.groups.add(grupo_alunos)
 
             # cria aluno no Moodle
-            aluno_moodle = AlunoSistema2.objects.create(
+            aluno_moodle = AlunoMoodle.objects.create(
                 user=user,
                 nome=aluno_suap.nome,
                 email=email_sessao,
@@ -129,8 +129,8 @@ class CriarSenhaView(generics.GenericAPIView):
 
             # cria vinculação
             Vinculacao.objects.create(
-                aluno_sistema1=aluno_suap,
-                aluno_sistema2=aluno_moodle
+                suap=aluno_suap,
+                moodle=aluno_moodle
             )
 
             # limpa sessão
@@ -150,7 +150,7 @@ class CriarSenhaView(generics.GenericAPIView):
                 'grupo': 'Aluno'
             }, status=status.HTTP_201_CREATED)
         
-        except AlunoSistema1.DoesNotExist:
+        except PessoaSUAP.DoesNotExist:
             return Response(
                 {'erro': 'Aluno não encontrado no sistema 1 (SUAP)'}, 
                 status=status.HTTP_400_BAD_REQUEST
@@ -185,7 +185,7 @@ class LoginView(generics.GenericAPIView):
 
         try: 
             # tenta buscar aluno no sistema 2 com o mesmo cpf
-            aluno = AlunoSistema2.objects.get(cpf=cpf)
+            aluno = AlunoMoodle.objects.get(cpf=cpf)
 
             #verififcacao de cpf e senha 
             user = authenticate(username=aluno.matricula  , password= senha)
@@ -212,7 +212,7 @@ class LoginView(generics.GenericAPIView):
                 'erro' : 'cpf oy senha inválidos'
             } , status = status.HTTP_404_NOT_FOUND)
         
-        except AlunoSistema2.DoesNotExist:
+        except AlunoMoodle.DoesNotExist:
             return Response(
                 {'erro' : 'Aluno nao cadastrado'} , status= status.HTTP_404_NOT_FOUND
             )
@@ -241,7 +241,7 @@ class DisciplinaViewSet(viewsets.ModelViewSet):
 
 class BoletimView(generics.GenericAPIView):
     serializer_class = BoletimSerializer
-    queryset = AlunoSistema2.objects.all()
+    queryset = AlunoMoodle.objects.all()
     renderer_classes = [BrowsableAPIRenderer, JSONRenderer]
 
     def get(self, request, pk):

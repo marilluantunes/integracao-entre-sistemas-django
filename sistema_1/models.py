@@ -1,9 +1,9 @@
 from django.db import models
 from django.contrib.auth.models import User
 
-# Create your models here.
+# create your models here.
 
-class AlunoSistema1(models.Model):
+class PessoaSUAP(models.Model):
 
     STATUS_CHOICE = [ 
         ('ativo' , 'Ativo'),
@@ -20,8 +20,8 @@ class AlunoSistema1(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Criando em")
 
     class Meta:
-        verbose_name = "Usuário do Sistema 1"
-        verbose_name_plural = "Usuários do Sistema 1"
+        verbose_name = "Pessoa do SUAP"
+        verbose_name_plural = "Pessoas do SUAP"
         ordering = ['nome']
 
     def __str__(self):

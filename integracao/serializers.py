@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import Disciplina, Vinculacao, Nota
-from sistema_1.models import AlunoSistema1
-from sistema_2.models import AlunoSistema2
+from sistema_1.models import PessoaSUAP
+from sistema_2.models import AlunoMoodle
 import re
 
 
@@ -22,14 +22,14 @@ class SolicitacaoAcessoSerializer(serializers.Serializer):
         try:
 
             #verifica se aluno existe no sistema 1
-            aluno_suap = AlunoSistema1.objects.get(cpf=cpf_guarda)
+            aluno_suap = PessoaSUAP.objects.get(cpf=cpf_guarda)
 
-        except AlunoSistema1.DoesNotExist:
+        except PessoaSUAP.DoesNotExist:
             raise serializers.ValidationError("CPF nao encontrado no Sistema 1")
 
         #verifica se ja possui cadastro no moodle
 
-        if AlunoSistema2.objects.filter(matricula=aluno_suap.matricula).exists():
+        if AlunoMoodle.objects.filter(matricula=aluno_suap.matricula).exists():
             raise serializers.ValidationError('Este CPF ja possu cadastro no moodle')
             
         #guarda o objeto do sistema 1 para usar depois
@@ -76,25 +76,25 @@ class DisciplinaSerializer(serializers.ModelSerializer):
 
 class VinculacaoSerializer(serializers.ModelSerializer):
 
-    nome_aluno_s1 = serializers.CharField(source = 'aluno_sistema1.nome' , read_only = True)
-    matricula_aluno_s1 = serializers.CharField(source='aluno_sistema1.matricula' , read_only = True)
-    nome_aluno_s2 = serializers.CharField(source = 'aluno_sistema2.nome' , read_only = True)
-    matricula_aluno_s2 = serializers.CharField(source = 'aluno_sistema2.matricula' , read_only = True)
+    nome_aluno_s1 = serializers.CharField(source = 'suap.nome' , read_only = True)
+    matricula_aluno_s1 = serializers.CharField(source='suap.matricula' , read_only = True)
+    nome_aluno_s2 = serializers.CharField(source = 'moodle.nome' , read_only = True)
+    matricula_aluno_s2 = serializers.CharField(source = 'moodle.matricula' , read_only = True)
 
     class Meta:
         model = Vinculacao
-        fields = ['id', 'nome_aluno_s1', 'matricula_aluno_s1' , 'nome_aluno_s2' , 'matricula_aluno_s2' , 'aluno_sistema1' , 'aluno_sistema2' , 'data_vinculacao']
+        fields = ['id', 'nome_aluno_s1', 'matricula_aluno_s1' , 'nome_aluno_s2' , 'matricula_aluno_s2' , 'suap' , 'moodle' , 'data_vinculacao']
         read_only_fields = ['data_vinculacao']
 
 class NotaSerializer(serializers.ModelSerializer):
 
-    nome_aluno = serializers.CharField(source = 'aluno_sistema2.nome' ,read_only = True )
+    nome_aluno = serializers.CharField(source = 'moodle.nome' ,read_only = True )
     nome_disciplina = serializers.CharField(source = 'disciplina.nome' , read_only = True)
 
     class Meta:
         model = Nota
 
-        fields = ['id' , 'nome_aluno', 'nome_disciplina', 'aluno_sistema2' , 'disciplina', 'valor' , 'data_lancamento' , 'enviada_para_sistema1' ,'data_envio']
+        fields = ['id' , 'nome_aluno', 'nome_disciplina', 'moodle' , 'disciplina', 'valor' , 'data_lancamento' , 'enviada_para_suap' ,'data_envio']
         read_only_fields = ['data_envio' , 'data_lancamento']
 
         def validate_valor(self, value):

@@ -1,9 +1,9 @@
 from rest_framework import serializers
-from .models import AlunoSistema2
+from .models import AlunoMoodle
 
 
-class AlunoSistma2Serializers(serializers.ModelSerializer):
+class AlunoMoodleSerializer(serializers.ModelSerializer):
     class Meta:
-        model = AlunoSistema2
+        model = AlunoMoodle
         fields =['id' , 'user' , 'nome' , 'email' , 'matricula' , 'cpf' , 'status', 'created_at']
         realy_only_fields = ['created_at']

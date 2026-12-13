@@ -1,16 +1,16 @@
 from django.shortcuts import render
-from .models import AlunoSistema1
-from .serializers import AlunoSistema1Serializer
+from .models import PessoaSUAP
+from .serializers import PessoaSUAPSerializer
 from rest_framework import viewsets, permissions
 from integracao.permissions import PermissaoBase, PermissaoProfessor
 
 
-# Create your views here.
+# create your views here.
 
-class AlunoSistema1ViewSet(viewsets.ModelViewSet):
+class PessoaSUAPViewSet(viewsets.ModelViewSet):
 
-    queryset = AlunoSistema1.objects.all().order_by('nome')
-    serializer_class = AlunoSistema1Serializer
+    queryset = PessoaSUAP.objects.all().order_by('nome')
+    serializer_class = PessoaSUAPSerializer
     permission_classes = [PermissaoBase]
 
     def get_view_name(self):

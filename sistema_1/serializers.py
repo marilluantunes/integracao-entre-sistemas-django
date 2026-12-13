@@ -1,10 +1,10 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import AlunoSistema1
+from .models import PessoaSUAP
 
-class AlunoSistema1Serializer(serializers.ModelSerializer):
+class PessoaSUAPSerializer(serializers.ModelSerializer):
     class Meta:
-        model =  AlunoSistema1
+        model =  PessoaSUAP
         fields = ['id'  , 'nome' , 'cpf', 'matricula', 'status','created_at']
         realy_only_fields = ['created_at']
 
