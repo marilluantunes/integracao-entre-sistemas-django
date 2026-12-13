@@ -1,22 +1,31 @@
 from django.contrib.auth import authenticate
-from django.contrib.auth.models import User, Group
-from rest_framework import status, viewsets, generics
+from django.contrib.auth.models import Group, User
+from django.utils import timezone
+from rest_framework import generics, status, viewsets
+from rest_framework.renderers import BrowsableAPIRenderer, JSONRenderer
 from rest_framework.response import Response
-from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.reverse import reverse
+
 from sistema_1.models import PessoaSUAP
 from sistema_2.models import AlunoMoodle
-from .models import Vinculacao, Nota, Disciplina
-from .serializers import ( VinculacaoSerializer,  NotaSerializer, DisciplinaSerializer, SolicitacaoAcessoSerializer,  CriarSenhaSerializer, LoginSerializer, BoletimSerializer)
+
+from .models import Avaliacao, Disciplina, Inscricao, Nota, Vinculacao
 from .permissions import PermissaoBase, PermissaoProfessor
+from .serializers import (
+    AvaliacaoSerializer,
+    BoletimSerializer,
+    CriarSenhaSerializer,
+    DisciplinaSerializer,
+    InscricaoSerializer,
+    LoginSerializer,
+    NotaSerializer,
+    SolicitacaoAcessoSerializer,
+    VinculacaoSerializer,
+)
 
-# create your views here.
 
-# primeira etapa , verificar se cpf existe no sistema 1
-
+# primeira etapa: verificar se cpf existe no sistema 1
 class VerificarCpfView(generics.GenericAPIView):
-    
-
     serializer_class = SolicitacaoAcessoSerializer
     renderer_classes = [BrowsableAPIRenderer, JSONRenderer]
 
@@ -27,16 +36,16 @@ class VerificarCpfView(generics.GenericAPIView):
         serializer = self.get_serializer(data=request.data)
         if not serializer.is_valid():
             return Response({'erro': serializer.errors}, status=400)
-        
-        dados = serializer.validated_data #dados validados pelo serializer
 
-        #salvando dados na sessao do usuario especifico , pode ser usado em outras classes, outras views,  outras requisicoes
+        dados = serializer.validated_data
+
+        # salvando dados na sessao do usuario especifico
         request.session['cpf'] = dados['cpf']
         request.session['email'] = dados['email']
         request.session['nome'] = dados['nome']
         request.session['aluno_suap_id'] = dados['aluno_suap'].id
 
-        criar_senha_url = reverse('criar-senha', request=request) #gera o link para criar a senha 
+        criar_senha_url = reverse('criar-senha', request=request)
 
         return Response({
             'sucesso': True,
@@ -44,17 +53,16 @@ class VerificarCpfView(generics.GenericAPIView):
             'matricula': dados['aluno_suap'].matricula,
             'nome': dados['aluno_suap'].nome,
             'proximo_passo': {
-            'acao' : 'Crie uma senha para finalizar o cadastro no Moodle , clique no link abaixo',
-            'url': criar_senha_url 
+                'acao': 'Crie uma senha para finalizar o cadastro no Moodle, clique no link abaixo',
+                'url': criar_senha_url,
             },
-        }
-        )
+        })
+
     def get_view_name(self):
         return "Solicitar Acesso ao Moodle"
 
 
 class CriarSenhaView(generics.GenericAPIView):
-
     serializer_class = CriarSenhaSerializer
     renderer_classes = [BrowsableAPIRenderer, JSONRenderer]
 
@@ -64,46 +72,38 @@ class CriarSenhaView(generics.GenericAPIView):
 
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
-       #serializer = CriarSenhaSerializer(data=request.data)
-        
-        # valida os dados
         if not serializer.is_valid():
             return Response(
-                {'Erro': serializer.errors}, 
-                status=status.HTTP_400_BAD_REQUEST
+                {'Erro': serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        dados = serializer.validated_data #usa os dados ja validados, nao pegos do request
-        
+        dados = serializer.validated_data
+
         # pega os dados da sessão da view de verificar o cpf
         cpf_sessao = request.session.get('cpf')
         email_sessao = request.session.get('email')
         aluno_suap_id = request.session.get('aluno_suap_id')
 
-        # verifica se sessão é válida
         if not all([cpf_sessao, email_sessao, aluno_suap_id]):
             return Response(
-                {'erro': 'Sessão expirada. Faça a verificação do CPF novamente.'}, 
-                status=status.HTTP_400_BAD_REQUEST
+                {'erro': 'Sessão expirada. Faça a verificação do CPF novamente.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        
-        # verifica se é o mesmo CPF
+
         if cpf_sessao != dados['cpf']:
             return Response(
-                {'erro': 'CPF não corresponde ao validado na verificação.'}, 
-                status=status.HTTP_400_BAD_REQUEST
+                {'erro': 'CPF não corresponde ao validado na verificação.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        
+
         try:
-            # busca aluno no SUAP
             aluno_suap = PessoaSUAP.objects.get(id=aluno_suap_id)
 
-            # atualiza email no SUAP 
-            email_atualizado = False
+            # atualiza email no SUAP, se estiver vazio
             if not aluno_suap.email:
                 aluno_suap.email = email_sessao
                 aluno_suap.save()
-                email_atualizado = True
 
             # cria usuario no Django
             user = User.objects.create_user(
@@ -113,130 +113,149 @@ class CriarSenhaView(generics.GenericAPIView):
                 first_name=aluno_suap.nome.split()[0],
             )
 
-            # adiciona ao grupo Alunos
-            grupo_alunos, _ = Group.objects.get_or_create(name='Alunos')
-            user.groups.add(grupo_alunos)
+            # adiciona ao grupo correspondente ao tipo no SUAP
+            grupo_por_tipo = {
+                'aluno': 'Alunos',
+                'professor': 'Professores',
+                'funcionario': 'Funcionários',
+            }
+            grupo, _ = Group.objects.get_or_create(
+                name=grupo_por_tipo.get(aluno_suap.tipo, 'Alunos')
+            )
+            user.groups.add(grupo)
 
-            # cria aluno no Moodle
+            # liga a pessoa do SUAP ao User criado
+            aluno_suap.user = user
+            aluno_suap.save(update_fields=['user'])
+
+            # cria aluno no Moodle (espelho dos dados do SUAP)
             aluno_moodle = AlunoMoodle.objects.create(
                 user=user,
                 nome=aluno_suap.nome,
                 email=email_sessao,
                 matricula=aluno_suap.matricula,
                 cpf=aluno_suap.cpf,
-                status='ativo'
+                status='ativo',
             )
 
             # cria vinculação
             Vinculacao.objects.create(
                 suap=aluno_suap,
-                moodle=aluno_moodle
+                moodle=aluno_moodle,
             )
 
-            # limpa sessão
             request.session.flush()
-
-            login_moodle_url = reverse('login-moodle' , request=request)
 
             return Response({
                 'sucesso': True,
                 'mensagem': 'Cadastro realizado com sucesso!',
                 'email_utilizado': email_sessao,
-               # 'email_suap_atualizado': email_atualizado,
-               'Proximo Passo' : {
-                   'acao' : 'Faça login no Moodle!! , clique no link',
-                   'url' : login_moodle_url
-               },
-                'grupo': 'Aluno'
+                'Proximo Passo': {
+                    'acao': 'Faça login no Moodle!!, clique no link',
+                },
+                'grupo': grupo.name,
             }, status=status.HTTP_201_CREATED)
-        
+
         except PessoaSUAP.DoesNotExist:
             return Response(
-                {'erro': 'Aluno não encontrado no sistema 1 (SUAP)'}, 
-                status=status.HTTP_400_BAD_REQUEST
+                {'erro': 'Aluno não encontrado no sistema 1 (SUAP)'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as e:
             return Response(
-                {'erro': str(e)}, 
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                {'erro': str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
 
 class LoginView(generics.GenericAPIView):
     serializer_class = LoginSerializer
-    renderer_classes = [BrowsableAPIRenderer , JSONRenderer] 
+    renderer_classes = [BrowsableAPIRenderer, JSONRenderer]
 
     def get(self, request):
         serializer = self.get_serializer()
         return Response(serializer.data)
-    
 
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
-
         if not serializer.is_valid():
             return Response(
-                {'erro' : serializer.errors}, status=status.HTTP_400_BAD_REQUEST
+                {'erro': serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        
+
         dados = serializer.validated_data
-        
         cpf = dados['cpf']
         senha = dados['senha']
 
-        try: 
-            # tenta buscar aluno no sistema 2 com o mesmo cpf
+        try:
             aluno = AlunoMoodle.objects.get(cpf=cpf)
-
-            #verififcacao de cpf e senha 
-            user = authenticate(username=aluno.matricula  , password= senha)
+            user = authenticate(username=aluno.matricula, password=senha)
 
             if user:
-                boletim_url = reverse('boletim', args=[aluno.id], request=request)            
+                aluno.ultimo_acesso = timezone.now()
+                aluno.save(update_fields=['ultimo_acesso'])
 
+                boletim_url = reverse('boletim', args=[aluno.id], request=request)
                 return Response({
                     'sucesso': True,
-                    'mensagem': 'Login realizado com sucesso!',
                     'aluno': {
                         'id': aluno.id,
                         'nome': aluno.nome,
                         'matricula': aluno.matricula,
                         'email': aluno.email,
-                        'status': aluno.status
+                        'status': aluno.status,
                     },
                     'links': {
-                        'boletim': boletim_url
-                    }
+                        'boletim': boletim_url,
+                    },
                 })
 
-            return Response({
-                'erro' : 'cpf oy senha inválidos'
-            } , status = status.HTTP_404_NOT_FOUND)
-        
-        except AlunoMoodle.DoesNotExist:
             return Response(
-                {'erro' : 'Aluno nao cadastrado'} , status= status.HTTP_404_NOT_FOUND
+                {'erro': 'cpf ou senha inválidos'},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-class VinculacaoViewSet(viewsets.ModelViewSet):
-    #crud de vinculacoes
+        except AlunoMoodle.DoesNotExist:
+            return Response(
+                {'erro': 'Aluno nao cadastrado'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
+
+class VinculacaoViewSet(viewsets.ModelViewSet):
+    # crud de vinculacoes
     queryset = Vinculacao.objects.all().order_by('-data_vinculacao')
     serializer_class = VinculacaoSerializer
     permission_classes = [PermissaoBase]
 
-class NotaViewSet(viewsets.ModelViewSet):
-    # crud de notas - professores
-
-    queryset = Nota.objects.all().order_by('-data_lancamento')
-    serializer_class = NotaSerializer
-    permission_classes = [PermissaoProfessor]
 
 class DisciplinaViewSet(viewsets.ModelViewSet):
-    #crud de disciplinas
-
+    # crud de disciplinas
     queryset = Disciplina.objects.all().order_by('nome')
     serializer_class = DisciplinaSerializer
     permission_classes = [PermissaoBase]
+
+
+class InscricaoViewSet(viewsets.ModelViewSet):
+    # crud de inscricoes (matrículas em disciplinas)
+    queryset = Inscricao.objects.all().order_by('-data_matricula')
+    serializer_class = InscricaoSerializer
+    permission_classes = [PermissaoBase]
+
+
+class AvaliacaoViewSet(viewsets.ModelViewSet):
+    # crud de avaliações - professores definem as avaliações da disciplina
+    queryset = Avaliacao.objects.all().order_by('data', 'titulo')
+    serializer_class = AvaliacaoSerializer
+    permission_classes = [PermissaoProfessor]
+
+
+class NotaViewSet(viewsets.ModelViewSet):
+    # crud de notas - professores
+    queryset = Nota.objects.all().order_by('-data_lancamento')
+    serializer_class = NotaSerializer
+    permission_classes = [PermissaoProfessor]
 
 
 class BoletimView(generics.GenericAPIView):
@@ -248,7 +267,3 @@ class BoletimView(generics.GenericAPIView):
         aluno = self.get_object()
         serializer = self.get_serializer(aluno)
         return Response(serializer.data)
-
-
-
-
