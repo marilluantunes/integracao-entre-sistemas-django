@@ -13,7 +13,9 @@ router = DefaultRouter()
 router.register(r'vinculacoes', integracao_views.VinculacaoViewSet)
 router.register(r'notas', integracao_views.NotaViewSet)
 router.register(r'disciplinas', integracao_views.DisciplinaViewSet)
-router.register(r'sistema-1', sistema1_views.AlunoSistema1ViewSet)
+router.register(r'inscricoes', integracao_views.InscricaoViewSet)
+router.register(r'avaliacoes', integracao_views.AvaliacaoViewSet)
+router.register(r'sistema-1', sistema1_views.PessoaSUAPViewSet)
 router.register(r'sistema-2', sistema2_views.AlunoMoodleViewSet)
 
 urlpatterns = [
