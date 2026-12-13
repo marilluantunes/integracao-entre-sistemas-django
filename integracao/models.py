@@ -89,7 +89,7 @@ class Inscricao(models.Model):
     """matrícula do aluno na disciplina: status, vagas e notas.
     """
 
-    sTATUS_CHOICE = [
+    STATUS_CHOICE = [
         ('ativa', 'Ativa'),
         ('trancada', 'Trancada'),
         ('concluida', 'Concluída'),

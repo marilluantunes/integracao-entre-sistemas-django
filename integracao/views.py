@@ -269,8 +269,20 @@ class BoletimView(generics.GenericAPIView):
     serializer_class = BoletimSerializer
     queryset = AlunoMoodle.objects.all()
     renderer_classes = [BrowsableAPIRenderer, JSONRenderer]
+    permission_classes = [PermissaoBase]
 
     def get(self, request, pk):
         aluno = self.get_object()
+        # aluno so ve o proprio boletim; professor, funcionario e superuser veem qualquer um
+        user = request.user
+        eh_dono = aluno.user_id == user.id
+        eh_equipe = user.is_superuser or user.groups.filter(
+            name__in=['Professores', 'Funcionários']
+        ).exists()
+        if not (eh_dono or eh_equipe):
+            return Response(
+                {'erro': 'Você só pode ver o seu próprio boletim.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = self.get_serializer(aluno)
         return Response(serializer.data)

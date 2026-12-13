@@ -8,7 +8,7 @@ class PessoaSUAP(models.Model):
     """pessoa do SUAP: identidade, tipo e ligação com o User.
     """
 
-    sTATUS_CHOICE = [
+    STATUS_CHOICE = [
         ('ativo', 'Ativo'),
         ('inativo', 'Inativo'),
         ('pendente', 'Pendente'),

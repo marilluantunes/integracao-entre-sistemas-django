@@ -8,7 +8,7 @@ class AlunoMoodle(models.Model):
     """aluno do Moodle: espelho local dos dados do SUAP, a fonte da verdade.
     """
 
-    sTATUS_CHOICE = [
+    STATUS_CHOICE = [
         ('ativo', 'Ativo'),
         ('inativo', 'Inativo'),
         ('suspenso', 'Suspenso'),
