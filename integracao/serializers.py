@@ -6,36 +6,36 @@ from sistema_2.models import AlunoMoodle
 
 
 class SolicitacaoAcessoSerializer(serializers.Serializer):
-    # aluno fornece dados para a verificacao
+    #aluno fornece dados para a verificacao
     nome = serializers.CharField(max_length=100)
     email = serializers.EmailField()
     cpf = serializers.CharField(max_length=14)
 
     def validate_cpf(self, value):
         if not value.isdigit() or len(value) != 11:
-            raise NotaSerializer.ValidationError("CPF deve conter 11 números")
+            raise serializers.ValidationError("CPF deve conter 11 números")
         return value
 
     def validate(self, data):
         cpf_guarda = data['cpf']
 
         try:
-            # verifica se aluno existe no sistema 1
+            #verifica se aluno existe no sistema 1
             aluno_suap = PessoaSUAP.objects.get(cpf=cpf_guarda)
         except PessoaSUAP.DoesNotExist:
             raise serializers.ValidationError("CPF nao encontrado no Sistema 1")
 
-        # verifica se ja possui cadastro no moodle
+        #verifica se ja possui cadastro no moodle
         if AlunoMoodle.objects.filter(matricula=aluno_suap.matricula).exists():
             raise serializers.ValidationError('Este CPF ja possui cadastro no moodle')
 
-        # guarda o objeto do sistema 1 para usar depois
-        data['aluno_suap'] = aluno_suap
+        #guarda o objeto do sistema 1 para usar depois
+        data['aluno_suap'] = aluno_suap  #aluno_suap nao veio da requisisao , veio do banco de dados
         return data
 
 
 class CriarSenhaSerializer(serializers.Serializer):
-    # aluno cria sua senha para entrar no moodle
+    #aluno cria sua senha para entrar no moodle
     cpf = serializers.CharField(max_length=14)
     senha = serializers.CharField(write_only=True)
     confirmar_senha = serializers.CharField(write_only=True)
@@ -97,7 +97,7 @@ class InscricaoSerializer(serializers.ModelSerializer):
         read_only_fields = ['data_matricula']
 
     def validate(self, data):
-        # reaproveita a regra de vagas do model (clean)
+        # valida as vagas pelo model
         inscricao = Inscricao(**data)
         if self.instance:
             inscricao.pk = self.instance.pk

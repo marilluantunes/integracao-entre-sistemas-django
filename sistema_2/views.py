@@ -4,7 +4,7 @@ from .models import AlunoMoodle
 from .serializers import AlunoMoodleSerializer
 from integracao.permissions import PermissaoBase, PermissaoProfessor
 
-# create your views here.
+# Create your views here.
 
 class AlunoMoodleViewSet(viewsets.ModelViewSet):
     queryset = AlunoMoodle.objects.all().order_by('nome')

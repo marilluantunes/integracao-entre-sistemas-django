@@ -5,7 +5,7 @@ from rest_framework import viewsets, permissions
 from integracao.permissions import PermissaoBase, PermissaoProfessor
 
 
-# create your views here.
+# Create your views here.
 
 class PessoaSUAPViewSet(viewsets.ModelViewSet):
 

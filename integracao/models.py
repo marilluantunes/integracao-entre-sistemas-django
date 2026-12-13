@@ -6,6 +6,8 @@ from sistema_1.models import PessoaSUAP
 from sistema_2.models import AlunoMoodle
 
 
+
+# Create your models here.
 class Disciplina(models.Model):
     nome = models.CharField(max_length=100)
     codigo = models.CharField(max_length=10, unique=True)
@@ -38,11 +40,7 @@ class Disciplina(models.Model):
 
 
 class Avaliacao(models.Model):
-    """avaliação de uma disciplina, definida pelo professor responsável.
-
-    Em vez de um campo `tipo` fixo na Nota, o professor cria as
-    avaliações da sua disciplina (ex.: "Prova 1", "Trabalho final",
-    "Recuperação"), com peso opcional para a média ponderada.
+    """avaliação da disciplina, definida pelo professor, com peso para a média.
     """
 
     disciplina = models.ForeignKey(
@@ -73,26 +71,22 @@ class Avaliacao(models.Model):
 class Vinculacao(models.Model):
     suap = models.OneToOneField(
         PessoaSUAP, on_delete=models.CASCADE, related_name='vinculo'
-    )
+    ) # 1 - 1
     moodle = models.OneToOneField(
         AlunoMoodle, on_delete=models.CASCADE, related_name='vinculo'
-    )
+    ) # 1 - 1
     data_vinculacao = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = 'Vinculação'
-        verbose_name_plural = 'Vinculaçõess'
+        verbose_name_plural = 'Vinculações'
 
     def __str__(self):
         return f"{self.suap.nome} - {self.moodle.nome}"
 
 
 class Inscricao(models.Model):
-    """matrícula de um aluno do Moodle em uma disciplina.
-
-    É a entidade de relacionamento do DER: liga AlunoMoodle e
-    Disciplina, guarda a data e o status, e sustenta o controle de
-    vagas e o lançamento de notas.
+    """matrícula do aluno na disciplina: status, vagas e notas.
     """
 
     sTATUS_CHOICE = [

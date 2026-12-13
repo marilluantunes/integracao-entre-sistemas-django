@@ -10,7 +10,7 @@ class PessoaSUAPSerializer(serializers.ModelSerializer):
             'id', 'nome', 'email', 'cpf', 'matricula', 'status',
             'tipo', 'user', 'created_at',
         ]
-        realy_only_fields = ['created_at']
+        read_only_fields = ['created_at']
 
     def validate_cpf(self, value):
         if len(value) != 11:

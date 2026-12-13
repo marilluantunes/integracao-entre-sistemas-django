@@ -2,13 +2,10 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
-class PessoaSUAP(models.Model):
-    """pessoa do Sistema 1 (SUAP).
 
-    Além dos dados de identidade, ela tem `tipo` (aluno, professor
-    ou funcionario) e a ligação com o User do Django. A classe foi
-    renomeada de AlunoSistema1 para PessoaSUAP para usar o nome do
-    domínio, o mesmo do DER.
+# Create your models here.
+class PessoaSUAP(models.Model):
+    """pessoa do SUAP: identidade, tipo e ligação com o User.
     """
 
     sTATUS_CHOICE = [

@@ -24,7 +24,7 @@ from .serializers import (
 )
 
 
-# primeira etapa: verificar se cpf existe no sistema 1
+# primeira etapa , verificar se cpf existe no sistema 1
 class VerificarCpfView(generics.GenericAPIView):
     serializer_class = SolicitacaoAcessoSerializer
     renderer_classes = [BrowsableAPIRenderer, JSONRenderer]
@@ -37,15 +37,15 @@ class VerificarCpfView(generics.GenericAPIView):
         if not serializer.is_valid():
             return Response({'erro': serializer.errors}, status=400)
 
-        dados = serializer.validated_data
+        dados = serializer.validated_data #dados validados pelo serializer
 
-        # salvando dados na sessao do usuario especifico
+        #salvando dados na sessao do usuario especifico , pode ser usado em outras classes, outras views,  outras requisicoes
         request.session['cpf'] = dados['cpf']
         request.session['email'] = dados['email']
         request.session['nome'] = dados['nome']
         request.session['aluno_suap_id'] = dados['aluno_suap'].id
 
-        criar_senha_url = reverse('criar-senha', request=request)
+        criar_senha_url = reverse('criar-senha', request=request) #gera o link para criar a senha
 
         return Response({
             'sucesso': True,
@@ -78,19 +78,22 @@ class CriarSenhaView(generics.GenericAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        dados = serializer.validated_data
+        # valida os dados
+        dados = serializer.validated_data #usa os dados ja validados, nao pegos do request
 
         # pega os dados da sessão da view de verificar o cpf
         cpf_sessao = request.session.get('cpf')
         email_sessao = request.session.get('email')
         aluno_suap_id = request.session.get('aluno_suap_id')
 
+        # verifica se sessão é válida
         if not all([cpf_sessao, email_sessao, aluno_suap_id]):
             return Response(
                 {'erro': 'Sessão expirada. Faça a verificação do CPF novamente.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # verifica se é o mesmo CPF
         if cpf_sessao != dados['cpf']:
             return Response(
                 {'erro': 'CPF não corresponde ao validado na verificação.'},
@@ -98,9 +101,10 @@ class CriarSenhaView(generics.GenericAPIView):
             )
 
         try:
+            # busca aluno no SUAP
             aluno_suap = PessoaSUAP.objects.get(id=aluno_suap_id)
 
-            # atualiza email no SUAP, se estiver vazio
+            # atualiza email no SUAP
             if not aluno_suap.email:
                 aluno_suap.email = email_sessao
                 aluno_suap.save()
@@ -113,7 +117,7 @@ class CriarSenhaView(generics.GenericAPIView):
                 first_name=aluno_suap.nome.split()[0],
             )
 
-            # adiciona ao grupo correspondente ao tipo no SUAP
+            # adiciona ao grupo do tipo
             grupo_por_tipo = {
                 'aluno': 'Alunos',
                 'professor': 'Professores',
@@ -124,11 +128,11 @@ class CriarSenhaView(generics.GenericAPIView):
             )
             user.groups.add(grupo)
 
-            # liga a pessoa do SUAP ao User criado
+            # liga a pessoa ao User
             aluno_suap.user = user
             aluno_suap.save(update_fields=['user'])
 
-            # cria aluno no Moodle (espelho dos dados do SUAP)
+            # cria aluno no Moodle
             aluno_moodle = AlunoMoodle.objects.create(
                 user=user,
                 nome=aluno_suap.nome,
@@ -144,6 +148,7 @@ class CriarSenhaView(generics.GenericAPIView):
                 moodle=aluno_moodle,
             )
 
+            # limpa sessão
             request.session.flush()
 
             return Response({
@@ -189,7 +194,9 @@ class LoginView(generics.GenericAPIView):
         senha = dados['senha']
 
         try:
+            # tenta buscar aluno no sistema 2 com o mesmo cpf
             aluno = AlunoMoodle.objects.get(cpf=cpf)
+            #verififcacao de cpf e senha
             user = authenticate(username=aluno.matricula, password=senha)
 
             if user:
@@ -224,28 +231,28 @@ class LoginView(generics.GenericAPIView):
 
 
 class VinculacaoViewSet(viewsets.ModelViewSet):
-    # crud de vinculacoes
+    #crud de vinculacoes
     queryset = Vinculacao.objects.all().order_by('-data_vinculacao')
     serializer_class = VinculacaoSerializer
     permission_classes = [PermissaoBase]
 
 
 class DisciplinaViewSet(viewsets.ModelViewSet):
-    # crud de disciplinas
+    #crud de disciplinas
     queryset = Disciplina.objects.all().order_by('nome')
     serializer_class = DisciplinaSerializer
     permission_classes = [PermissaoBase]
 
 
 class InscricaoViewSet(viewsets.ModelViewSet):
-    # crud de inscricoes (matrículas em disciplinas)
+    # crud de inscricoes
     queryset = Inscricao.objects.all().order_by('-data_matricula')
     serializer_class = InscricaoSerializer
     permission_classes = [PermissaoBase]
 
 
 class AvaliacaoViewSet(viewsets.ModelViewSet):
-    # crud de avaliações - professores definem as avaliações da disciplina
+    # crud de avaliações
     queryset = Avaliacao.objects.all().order_by('data', 'titulo')
     serializer_class = AvaliacaoSerializer
     permission_classes = [PermissaoProfessor]
