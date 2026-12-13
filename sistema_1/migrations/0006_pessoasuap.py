@@ -1,4 +1,4 @@
-# migracao do DER v2: renomeia o modelo preservando os dados
+# migracao do DER atual: renomeia o modelo preservando os dados
 import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models

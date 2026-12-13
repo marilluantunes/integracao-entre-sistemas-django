@@ -1,86 +1,136 @@
-# Integração SUAP-Moodle
+# Integração SUAP–Moodle
 
-**Desenvolvido por:** Maria Luiza Antunes  
+**Desenvolvido por:** Maria Luiza Antunes · Engenharia de Software — Universidade de Brasília (UnB)
 
-API REST para integração entre sistema acadêmico SUAP e plataforma Moodle.
+API REST em Django que integra um sistema acadêmico (**SUAP**) a uma
+plataforma de aprendizagem (**Moodle**): funcionários cadastram pessoas
+no SUAP, alunos criam o próprio acesso ao Moodle por um fluxo de
+autoatendimento, professores definem avaliações e lançam notas, e cada
+aluno consulta seu boletim com média ponderada.
 
-## 
-## Sobre
+![DER do projeto](DER.png)
 
-Funcionários cadastram alunos no SUAP, que então passam por um fluxo de autoatendimento para acessar o Moodle. A vinculação entre os sistemas é automática. Professores lançam notas, e alunos consultam seu boletim.
+## Como funciona
+
+O SUAP é a **fonte da verdade** dos dados acadêmicos. O Moodle guarda
+um **espelho local** do aluno, criado automaticamente no cadastro:
+
+1. Um funcionário cadastra a pessoa no SUAP (`PessoaSUAP`, com `tipo`:
+   aluno, professor ou funcionário).
+2. O aluno solicita acesso ao Moodle informando o CPF; a API confere
+   se ele existe no SUAP e se ainda não tem conta no Moodle.
+3. O aluno cria sua senha. A API cria o usuário no Django, atribui o
+   grupo correspondente ao `tipo`, espelha o aluno no Moodle
+   (`AlunoMoodle`) e cria a **vinculação** entre os dois sistemas.
+4. Funcionários matriculam alunos em disciplinas (**inscrições**, com
+   controle de vagas).
+5. O professor responsável define as **avaliações** da sua disciplina
+   (título, peso e data) e lança as **notas** de cada inscrição.
+6. O aluno faz login e consulta o **boletim**, com a média ponderada
+   por disciplina. Cada inscrição mantém seu próprio histórico: se
+   for trancada ou concluída, as notas dela continuam guardadas.
+
+## Modelo de dados (DER)
+
+| Entidade | Papel |
+|----------|-------|
+| `PessoaSUAP` | Pessoa no sistema acadêmico: identidade, `tipo` (aluno/professor/funcionário) e ligação com o `User` do Django |
+| `AlunoMoodle` | Espelho local do aluno no Moodle (cópia de trabalho dos dados do SUAP), com `ultimo_acesso` |
+| `Vinculacao` | Ligação 1:1 entre a pessoa do SUAP e o aluno do Moodle |
+| `Disciplina` | Disciplina do SUAP, com `vagas` e professor responsável |
+| `Inscricao` | Matrícula do aluno na disciplina: status (`ativa`, `trancada`, `concluida`, `cancelada`), controle de vagas e histórico de notas |
+| `Avaliacao` | Avaliação definida pelo professor da disciplina, com `peso` para a média ponderada |
+| `Nota` | Nota de uma inscrição em uma avaliação (0 a 10) |
 
 
-## Sistema de Grupos e Permissões
+## Regras de negócio
 
-O projeto utiliza o sistema de **grupos do Django** para gerenciar permissões de acesso.
+- **Vagas:** uma disciplina só aceita novas inscrições ativas até o
+  limite de `vagas`; inscrições trancadas liberam a vaga.
+- **Média ponderada:** o boletim calcula
+  `Σ(nota × peso) ÷ Σ(peso)` por disciplina.
+- **Consistência:** uma nota só é aceita se a avaliação pertencer à
+  disciplina da inscrição, e o valor deve estar entre 0 e 10.
+- **Permissões:** o boletim exige login — aluno vê só o próprio;
+  professor e funcionário veem qualquer um. Notas e avaliações só
+  podem ser criadas por professores; escrita nos cadastros é de
+  funcionários (leitura é liberada para usuários autenticados).
+- **Grupos sincronizados:** o grupo do Django (`Alunos`,
+  `Professores`, `Funcionários`) é atribuído a partir do `tipo` da
+  pessoa no SUAP na criação da conta.
 
-###  Grupos disponíveis
+## Endpoints principais
 
-| Grupo | Permissões | Criado por |
-|-------|------------|------------|
-| **Alunos** | Acesso ao próprio boletim e dados pessoais | ✅ Automático (via fluxo da API) |
-| **Professores** | Lançar e visualizar notas | ⚠️ Manual (admin/shell) |
-| **Funcionarios** | CRUD de alunos, disciplinas e vinculações | ⚠️ Manual (admin/shell) |
-| **Superusuário** | Acesso total ao sistema | `createsuperuser` |
+| Método e rota | Descrição |
+|---------------|-----------|
+| `GET /api/` | Guia de uso da API |
+| `POST /api/solicitar-acesso-moodle/` | Etapa 1 do cadastro: verifica o CPF no SUAP |
+| `POST /api/criar-senha/` | Etapa 2: cria senha, conta no Moodle e vinculação |
+| `POST /api/login-moodle/` | Login do aluno (atualiza `ultimo_acesso`) |
+| `GET /api/boletim/<id>/` | Boletim com média ponderada |
+| `/api/sistema-1/` | CRUD de pessoas do SUAP |
+| `/api/sistema-2/` | CRUD de alunos do Moodle |
+| `/api/disciplinas/` | CRUD de disciplinas (com `vagas_ocupadas` e professor) |
+| `/api/inscricoes/` | CRUD de inscrições |
+| `/api/avaliacoes/` | CRUD de avaliações (professores) |
+| `/api/notas/` | CRUD de notas (professores) |
+| `/api/vinculacoes/` | Consulta de vinculações |
+| `GET /api/docs/` | Documentação Swagger (drf-spectacular) |
+| `GET /api/schema/` | Schema OpenAPI |
 
-### Fase: Em desenvolvimento
- Funcionalidades novas estão planejadas para versões futuras
-
-
- ##  Criando um Superusuário
-
-**Nota:** Por enquanto, o cadastro de usuários com permissões (funcionários e professores) precisa ser feito manualmente via admin ou shell. Futuramente isso será automatizado.
-
-### 1. Crie um superusuário
-```bash
-# No terminal, dentro da pasta do projeto
-python manage.py createsuperuser
-```
+![Boletim com média ponderada](docs/imagens/03-boletim.png)
 
 ## Tecnologias
 
-- Django 6.0
-- Django REST Framework 3.16
-- drf-spectacular (documentação)
+- Python · Django 6.0 · Django REST Framework 3.16
+- drf-spectacular (documentação OpenAPI/Swagger)
+- SQLite (banco de desenvolvimento)
+- Git/GitHub
 
-##  Instalação Rápida
+## Como rodar
 
 ```bash
-# Clone
 git clone https://github.com/marilluantunes/integracao-entre-sistemas-django.git
 cd integracao-entre-sistemas-django
 
-
-# Ambiente virtual
 python -m venv venv
-venv\Scripts\activate  # Windows
-source venv/bin/activate  # Linux/Mac
+venv\Scripts\activate        # Windows
+source venv/bin/activate     # Linux/Mac
 
-# Dependências
 pip install -r requirements.txt
-
-# Migrações e servidor
 python manage.py migrate
 python manage.py runserver
 ```
 
-## 📚 Documentação e Guia
+Depois abra `http://127.0.0.1:8000/api/` (guia) e
+`http://127.0.0.1:8000/api/docs/` (Swagger).
 
-Acesse os seguintes endpoints após iniciar o servidor:
+> Professores e funcionários ainda são criados manualmente (admin ou
+> shell): crie a pessoa no SUAP com o `tipo` correspondente e um
+> usuário no grupo `Professores` ou `Funcionários`. Para um acesso
+> total de administração, use `python manage.py createsuperuser`.
 
-| URL | Descrição |
-|-----|-----------|
-| **http://127.0.0.1:8000/api/** | 📘 **Guia de uso da API** (recomendado para começar) |
-| **http://127.0.0.1:8000/api/docs/** | 🔵 Documentação Swagger interativa |
-| **http://127.0.0.1:8000/admin/** | ⚙️ Admin Django |
+## Testes
 
-O **guia da API** (`/api/`) contém instruções passo a passo e explicações detalhadas de como utilizar todos os endpoints.
+O fluxo completo foi testado de ponta a ponta (cadastro, login,
+vagas, avaliações, notas, média ponderada, permissões e migração de
+banco antigo sem perda de dados): **23 de 23 testes passaram**.
+O relatório completo, com fotos da aplicação rodando, está em
+[`docs/testes.md`](docs/testes.md).
 
-##  Perfis
+## Estrutura do projeto
 
-- **Funcionário**: Cadastra alunos e disciplinas
-- **Professor**: Lança notas
-- **Aluno**: Cria senha, faz login e consulta boletim
+```
+sistema_1/    # SUAP: PessoaSUAP (fonte da verdade)
+sistema_2/    # Moodle: AlunoMoodle (espelho local)
+integracao/   # Vinculacao, Disciplina, Inscricao, Avaliacao, Nota, fluxo de cadastro e boletim
+projeto/      # settings, urls e guia da API
+docs/         # relatório de testes e imagens
+```
 
+## Status
 
-📌 **Consulte o guia em `/api/` para instruções detalhadas de uso.**
+Em desenvolvimento. O DER atual (inscrições, avaliações com peso,
+vagas e professor responsável) está implementado e testado. Próximos passos planejados: sincronizar atualizações do
+SUAP para o espelho do Moodle, período/semestre nas inscrições e
+automatizar a criação de professores e funcionários.
