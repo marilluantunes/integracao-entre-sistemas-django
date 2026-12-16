@@ -24,8 +24,9 @@ A API está publicada e pode ser testada pelo navegador:
 - **Guia da API:** https://integracao-suap-moodle.onrender.com/api/
 - **Documentação (Swagger):** https://integracao-suap-moodle.onrender.com/api/docs/
 
-Para testar o boletim, faça login em `/api/login-moodle/` com o
-usuário de demonstração:
+Para testar o boletim, faça login em
+https://integracao-suap-moodle.onrender.com/api/login-moodle/
+com o usuário de demonstração:
 
 - **CPF:** `00000000002`
 - **Senha:** `demo12345`
