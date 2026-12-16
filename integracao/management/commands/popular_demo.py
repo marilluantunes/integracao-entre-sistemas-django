@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand
 
 from integracao.models import Avaliacao, Disciplina, Inscricao, Nota, Vinculacao
@@ -20,6 +20,9 @@ class Command(BaseCommand):
         )
         professor_user.set_password('demo12345')
         professor_user.save()
+        # sem o grupo, as permissoes de professor recusam o usuario
+        grupo_professores, _ = Group.objects.get_or_create(name='Professores')
+        professor_user.groups.add(grupo_professores)
 
         professor, _ = PessoaSUAP.objects.get_or_create(
             matricula='2026001',
@@ -38,6 +41,8 @@ class Command(BaseCommand):
         )
         aluno_user.set_password('demo12345')
         aluno_user.save()
+        grupo_alunos, _ = Group.objects.get_or_create(name='Alunos')
+        aluno_user.groups.add(grupo_alunos)
 
         pessoa_aluno, _ = PessoaSUAP.objects.get_or_create(
             matricula='2026002',
