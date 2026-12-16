@@ -1,12 +1,21 @@
 # Integração SUAP–Moodle
 
-**Desenvolvido por:** Maria Luiza Antunes · Engenharia de Software — Universidade de Brasília (UnB)
+![CI](https://github.com/marilluantunes/integracao-entre-sistemas-django/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB)
+![Django](https://img.shields.io/badge/Django-6.0-092E20)
+![DRF](https://img.shields.io/badge/Django_REST_Framework-3.16-A30000)
+
+**Desenvolvido por:** Maria Luiza Antunes · Engenharia de Software, Universidade de Brasília (UnB)
 
 API REST em Django que integra um sistema acadêmico (**SUAP**) a uma
 plataforma de aprendizagem (**Moodle**): funcionários cadastram pessoas
 no SUAP, alunos criam o próprio acesso ao Moodle por um fluxo de
 autoatendimento, professores definem avaliações e lançam notas, e cada
 aluno consulta seu boletim com média ponderada.
+
+![Guia da API](docs/imagens/01-guia-api.png)
+
+![Boletim com média ponderada](docs/imagens/03-boletim.png)
 
 ![DER do projeto](DER.png)
 
@@ -51,7 +60,7 @@ um **espelho local** do aluno, criado automaticamente no cadastro:
   `Σ(nota × peso) ÷ Σ(peso)` por disciplina.
 - **Consistência:** uma nota só é aceita se a avaliação pertencer à
   disciplina da inscrição, e o valor deve estar entre 0 e 10.
-- **Permissões:** o boletim exige login — aluno vê só o próprio;
+- **Permissões:** o boletim exige login: aluno vê só o próprio;
   professor e funcionário veem qualquer um. Notas e avaliações só
   podem ser criadas por professores; escrita nos cadastros é de
   funcionários (leitura é liberada para usuários autenticados).
@@ -77,8 +86,6 @@ um **espelho local** do aluno, criado automaticamente no cadastro:
 | `/api/vinculacoes/` | Consulta de vinculações |
 | `GET /api/docs/` | Documentação Swagger (drf-spectacular) |
 | `GET /api/schema/` | Schema OpenAPI |
-
-![Boletim com média ponderada](docs/imagens/03-boletim.png)
 
 ## Tecnologias
 
@@ -112,11 +119,14 @@ Depois abra `http://127.0.0.1:8000/api/` (guia) e
 
 ## Testes
 
-O fluxo completo foi testado de ponta a ponta (cadastro, login,
-vagas, avaliações, notas, média ponderada, permissões e migração de
-banco antigo sem perda de dados): **23 de 23 testes passaram**.
-O relatório completo, com fotos da aplicação rodando, está em
-[`docs/testes.md`](docs/testes.md).
+A suíte automatizada em `integracao/tests.py` cobre o fluxo completo:
+cadastro com espelho e vinculação, login, controle de vagas, notas
+inválidas recusadas, média ponderada do boletim e permissões de acesso.
+A cada push, o GitHub Actions roda a suíte e o selo de CI no topo mostra
+o resultado. Para rodar localmente: `python manage.py test`.
+
+O relatório detalhado dos testes de ponta a ponta, com fotos da
+aplicação rodando, está em [`docs/testes.md`](docs/testes.md).
 
 ## Estrutura do projeto
 
@@ -131,6 +141,9 @@ docs/         # relatório de testes e imagens
 ## Status
 
 Em desenvolvimento. O DER atual (inscrições, avaliações com peso,
-vagas e professor responsável) está implementado e testado. Próximos passos planejados: sincronizar atualizações do
-SUAP para o espelho do Moodle, período/semestre nas inscrições e
-automatizar a criação de professores e funcionários.
+vagas e professor responsável) está implementado e testado.
+
+Próximos passos planejados: sincronizar atualizações do SUAP para o
+espelho do Moodle, período/semestre nas inscrições, automatizar a
+criação de professores e funcionários e publicar a API online com
+dados de demonstração.
