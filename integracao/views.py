@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, login
 from django.contrib.auth.models import Group, User
 from django.utils import timezone
 from rest_framework import generics, status, viewsets
@@ -200,6 +200,8 @@ class LoginView(generics.GenericAPIView):
             user = authenticate(username=aluno.matricula, password=senha)
 
             if user:
+                # cria a sessao para o boletim reconhecer o aluno logado
+                login(request, user)
                 aluno.ultimo_acesso = timezone.now()
                 aluno.save(update_fields=['ultimo_acesso'])
 
