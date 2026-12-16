@@ -5,7 +5,7 @@
 ![Django](https://img.shields.io/badge/Django-6.0-092E20)
 ![DRF](https://img.shields.io/badge/Django_REST_Framework-3.16-A30000)
 
-**Desenvolvido por:** Maria Luiza Antunes · Engenharia de Software, Universidade de Brasília (UnB)
+**Desenvolvido por:** Maria Luiza Antunes
 
 API REST em Django que integra um sistema acadêmico (**SUAP**) a uma
 plataforma de aprendizagem (**Moodle**): funcionários cadastram pessoas
