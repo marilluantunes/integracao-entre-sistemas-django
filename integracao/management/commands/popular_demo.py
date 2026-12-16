@@ -13,8 +13,9 @@ class Command(BaseCommand):
     help = 'Cria dados de demonstracao para a API publicada'
 
     def handle(self, *args, **options):
+        # o login da api usa a matricula como usuario, igual ao fluxo de criar senha
         professor_user, _ = User.objects.get_or_create(
-            username='professor.demo',
+            username='2026001',
             defaults={'email': 'professor.demo@exemplo.com'},
         )
         professor_user.set_password('demo12345')
@@ -32,7 +33,7 @@ class Command(BaseCommand):
         )
 
         aluno_user, _ = User.objects.get_or_create(
-            username='aluno.demo',
+            username='2026002',
             defaults={'email': 'aluno.demo@exemplo.com'},
         )
         aluno_user.set_password('demo12345')

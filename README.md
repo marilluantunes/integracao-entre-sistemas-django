@@ -17,6 +17,26 @@ aluno consulta seu boletim com média ponderada.
 
 ![Boletim com média ponderada](docs/imagens/03-boletim.png)
 
+## API online (demonstração)
+
+A API está publicada e pode ser testada pelo navegador:
+
+- **Guia da API:** https://integracao-suap-moodle.onrender.com/api/
+- **Documentação (Swagger):** https://integracao-suap-moodle.onrender.com/api/docs/
+
+Para testar o boletim, faça login em `/api/login-moodle/` com o
+usuário de demonstração:
+
+- **CPF:** `00000000002`
+- **Senha:** `demo12345`
+
+O login devolve o link do boletim do aluno de demonstração, com a
+disciplina Banco de Dados e a média ponderada calculada.
+
+> A demonstração roda no plano gratuito do Render: na primeira
+> visita depois de um tempo sem acessos, ela pode levar até um
+> minuto para acordar.
+
 ![DER do projeto](DER.png)
 
 ## Como funciona
@@ -141,9 +161,11 @@ docs/         # relatório de testes e imagens
 ## Status
 
 Em desenvolvimento. O DER atual (inscrições, avaliações com peso,
-vagas e professor responsável) está implementado e testado.
+vagas e professor responsável) está implementado e testado, com
+testes automatizados rodando no CI a cada push. A API está
+publicada no Render com dados de demonstração.
 
 Próximos passos planejados: sincronizar atualizações do SUAP para o
 espelho do Moodle, período/semestre nas inscrições, automatizar a
-criação de professores e funcionários e publicar a API online com
-dados de demonstração.
+criação de professores e funcionários, ampliar os testes de
+permissão e migrar o banco de demonstração para PostgreSQL.
