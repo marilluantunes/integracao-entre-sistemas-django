@@ -23,6 +23,7 @@ A API está publicada e pode ser testada pelo navegador:
 
 - **Guia da API:** https://integracao-suap-moodle.onrender.com/api/
 - **Documentação (Swagger):** https://integracao-suap-moodle.onrender.com/api/docs/
+- **Status da API:** https://integracao-suap-moodle.onrender.com/health/
 
 Para testar o boletim, faça login em
 https://integracao-suap-moodle.onrender.com/api/login-moodle/
@@ -94,6 +95,7 @@ um **espelho local** do aluno, criado automaticamente no cadastro:
 | Método e rota | Descrição |
 |---------------|-----------|
 | `GET /api/` | Guia de uso da API |
+| `GET /health/` | Status da API para monitoramento (sem login) |
 | `POST /api/solicitar-acesso-moodle/` | Etapa 1 do cadastro: verifica o CPF no SUAP |
 | `POST /api/criar-senha/` | Etapa 2: cria senha, conta no Moodle e vinculação |
 | `POST /api/login-moodle/` | Login do aluno (atualiza `ultimo_acesso`) |
@@ -133,6 +135,11 @@ python manage.py runserver
 Depois abra `http://127.0.0.1:8000/api/` (guia) e
 `http://127.0.0.1:8000/api/docs/` (Swagger).
 
+As variáveis de ambiente aceitas pelo projeto estão listadas em
+[`.env.example`](.env.example): `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`
+e `DJANGO_ALLOWED_HOSTS`. Sem elas, o projeto usa os valores de
+desenvolvimento.
+
 > Professores e funcionários ainda são criados manualmente (admin ou
 > shell): crie a pessoa no SUAP com o `tipo` correspondente e um
 > usuário no grupo `Professores` ou `Funcionários`. Para um acesso
@@ -140,9 +147,10 @@ Depois abra `http://127.0.0.1:8000/api/` (guia) e
 
 ## Testes
 
-A suíte automatizada em `integracao/tests.py` cobre o fluxo completo:
-cadastro com espelho e vinculação, login, controle de vagas, notas
-inválidas recusadas, média ponderada do boletim e permissões de acesso.
+A suíte automatizada em `integracao/tests.py` tem 9 testes e cobre o
+fluxo completo: cadastro com espelho e vinculação, login, controle de
+vagas, notas inválidas recusadas, média ponderada do boletim,
+permissões de acesso e a rota de saúde `/health/`.
 A cada push, o GitHub Actions roda a suíte e o selo de CI no topo mostra
 o resultado. Para rodar localmente: `python manage.py test`.
 

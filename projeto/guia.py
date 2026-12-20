@@ -2,6 +2,12 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 
+# rota de saude para monitoramento: responde sem login se a api esta no ar
+@api_view(['GET'])
+def health(request, format=None):
+    return Response({"status": "ok"})
+
+
 @api_view(['GET'])
 def guia_api(request, format=None):
 

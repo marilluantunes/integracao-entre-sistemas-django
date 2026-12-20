@@ -23,6 +23,8 @@ urlpatterns = [
     
     path('', RedirectView.as_view(url='api/docs', permanent=False)),
     
+    path('health/', guia.health, name='health'),
+
     path('api/',  guia.guia_api, name='api-docs'),
     
     path('api/', include(router.urls)),

@@ -146,6 +146,11 @@ class FluxoSuapMoodleTests(TestCase):
         notas = resposta.json()["disciplinas"]["Lista de Disciplinas"][0]["notas"]
         self.assertEqual(len(notas), 2)
 
+    def test_health_responde_sem_login(self):
+        resposta = self.client.get("/health/")
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json()["status"], "ok")
+
     def test_boletim_exige_login_e_respeita_dono(self):
         aluno, _, _ = self.preparar_boletim()
         self.client.logout()
